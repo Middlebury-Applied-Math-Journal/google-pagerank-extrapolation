@@ -1,0 +1,1 @@
+This can be deleted or ignored when you have a final PDF. We just need it because GitHub does not like empty directories.
