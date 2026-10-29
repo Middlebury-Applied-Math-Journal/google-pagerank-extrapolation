@@ -1,4 +1,4 @@
-# A Hybrid Quadrature Scheme for Simulating the Rough Bergomi Variance Process, Verified Against Exact Cholesky Simulation
+# Title
 
 Put your abstract here.
 
