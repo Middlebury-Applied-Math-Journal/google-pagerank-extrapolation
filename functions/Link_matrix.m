@@ -1,4 +1,4 @@
-function [P] = Link_matrix(L,v)
+function [A,d,v] = Link_matrix(L,v)
 %UNTITLED3 Summary of this function goes here
 %   Detailed explanation goes here
 
@@ -53,9 +53,4 @@ inv = zeros(n, 1);
 inv(outdeg > 0) = 1 ./ outdeg(outdeg > 0);
 A = L * spdiags(inv, 0, n, n);       % scale column j by 1/outdeg(j)
 
-% matrix-free product with the Google matrix 
-e = ones(n, 1);
-mul = @(x, c) c * (A * x) + (c / n) * (d' * x) * e + (1 - c) * v * sum(x);
-
-P = struct('A', A, 'd', d, 'v', v, 'n', n, 'mul', mul);
 end
