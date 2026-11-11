@@ -1,5 +1,5 @@
 
-function xhat = aitken_step(x0, x1, x2, eps_den)
+function xhat = aitken_step(x0, x1, x2,~)
 %
 % Aitken extrapolation of three consecutive power iterates.
 %
@@ -24,9 +24,8 @@ function xhat = aitken_step(x0, x1, x2, eps_den)
 
 %% Default parameter
 
-if nargin < 4 || isempty(eps_den)
-    eps_den = 1e-14;
-end
+
+eps_den = 1e-14;
 
 
 

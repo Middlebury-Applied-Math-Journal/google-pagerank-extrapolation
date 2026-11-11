@@ -126,17 +126,9 @@ while k < maxmv
 
     k = k + 1;
 
-    % Distribute PageRank through existing hyperlinks
-    link_part = c * (A * x);
-
-    % Redistribute probability from dangling webpage
-    dangling_part = c * (d' * x) * v;
-
-    % Account for random teleportation
-    teleport_part = (1-c) * v * (e' * x);
 
     % Calculate the new PageRank vector
-    xn = link_part + dangling_part + teleport_part;
+    xn = c * (A * x) + c * (d' * x) * v + (1-c) * v * (e' * x);
 
     % Calculate the difference between consecutive iterations
     r = norm(xn - x, 1);
