@@ -129,7 +129,7 @@ while k < maxmv
     % Distribute PageRank through existing hyperlinks
     link_part = c * (A * x);
 
-    % Redistribute probability from dangling webpages
+    % Redistribute probability from dangling webpage
     dangling_part = c * (d' * x) * v;
 
     % Account for random teleportation
