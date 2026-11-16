@@ -51,14 +51,14 @@ fprintf('max | lambda_j(G - c*lambda_j(A) | for j >= 2: %.2e\n', ...
 xeig = real(V(:, i1));
 xeig = xeig / sum(xeig);                       % normalize to sum 1
 fprintf('\nPageRank vector from eig: %s\n', mat2str(xeig', 6));
-fprintf('||M*x - x||_1 = %.2e\n', norm(G * xeig - xeig, 1));
+fprintf('||G*x - x||_1 = %.2e\n', norm(G * xeig - xeig, 1));
 [~, order] = sort(xeig, 'descend');
 fprintf('Ranking (best first): %s\n', mat2str(order'));
 
 %% ---- 3. link-matrix validation: Link_matrix versus the hand matrix --------------
 % L(i,j) = 1 means page j links to page i
 L = [0 0 1 1;
-R     1 0 0 0;
+     1 0 0 0;
      1 1 0 1;
      1 1 0 0];
 [A, d, v] = Link_matrix(L);
@@ -116,6 +116,136 @@ pfit = polyfit(kk, log(residual(kk)), 1);
 fprintf('\nobserved factor (fit over last half): %.4f,  predicted |lambda_2(M)|: %.4f\n', exp(pfit(1)), rho);
 fprintf('predicted iterations log(tol)/log(rho): %.1f,  observed: %d\n', log(tol) / log(rho), iters);
 fprintf('guaranteed iterations ceil(log(2/tol)/log(1/c)): %d\n', ceil(log(2 / tol) / log(1 / c)));
+
+
+
+
+%% ---- 5. Aitken-accelerated Power Method validation ------------------------
+
+f = 5;
+tol_aitken = 1e-12;
+maxmv_aitken = 1e5;
+
+[xhat, residual_aitken, iters_aitken, ...
+    converged_aitken, matvecs_aitken] = ...
+    pagerank_aitken(A, d, v, c, f, tol_aitken, maxmv_aitken);
+
+% Compare Aitken result against the eigenvector reference
+
+err1_aitken = norm(xhat - xeig, 1);
+errinf_aitken = norm(xhat - xeig, inf);
+
+% Calculate the final fixed-point residual independently
+
+G_aitken = @(z) c*A*z + c*(d'*z)*v + (1-c)*v*sum(z);
+
+final_residual_aitken = norm(G_aitken(xhat)-xhat,1);
+
+% Check probability-vector properties
+
+sum_error_aitken = abs(sum(xhat)-1);
+min_entry_aitken = min(xhat);
+
+% Display Aitken results
+
+fprintf('\n--- Aitken-accelerated Power Method ---\n');
+fprintf('Aitken frequency: %d\n', f);
+fprintf('Converged: %d\n', converged_aitken);
+fprintf('Iterations: %d\n', iters_aitken);
+fprintf('Actual matrix-vector products with A: %d\n', matvecs_aitken);
+fprintf('Extrapolations accepted / attempted: %d / %d\n',info_aitken.accepted, info_aitken.attempted);
+fprintf('Final fixed-point residual: %.3e\n', final_residual_aitken);
+fprintf('Error versus eig, 1-norm: %.3e\n', err1_aitken);
+fprintf('Error versus eig, inf-norm: %.3e\n', errinf_aitken);
+fprintf('Normalization error: %.3e\n', sum_error_aitken);
+fprintf('Minimum PageRank entry: %.3e\n', min_entry_aitken);
+
+% Display Aitken approximation versus eigenvector solution
+
+disp('--- Aitken approximation versus eig ---');
+
+disp(table((1:n)', xhat, xeig, abs(xhat-xeig), ...
+    'VariableNames', {'page', 'aitken', 'eig', 'absdiff'}));
+
+% Display Aitken residual history
+
+disp('--- Aitken residual history (selected iterations) ---');
+
+fprintf('%4s %12s %10s\n', 'k', 'r_k', 'r_k/r_(k-1)');
+
+for k = [1 2 3 4 5 10 15 20 25 30 35 iters_aitken]
+
+    if k <= iters_aitken
+
+        if k == 1
+            fprintf('%4d %12.3e %10s\n', ...
+                k, residual_aitken(k), '---');
+        else
+            fprintf('%4d %12.3e %10.3f\n', ...
+                k, residual_aitken(k), ...
+                residual_aitken(k)/residual_aitken(k-1));
+        end
+
+    end
+end
+
+%% ---- 6. Compare Power Method and Aitken results ----------------------------
+
+fprintf('\n--- Method comparison ---\n');
+
+fprintf('%-20s %12s %15s %15s\n', ...
+    'Method', 'Iterations', 'A products', 'Error (1-norm)');
+
+fprintf('%-20s %12d %15d %15.3e\n', ...
+    'Power Method', iters_power, iters_power, ...
+    norm(x_power-xeig,1));
+
+fprintf('%-20s %12d %15d %15.3e\n', ...
+    'Aitken Method', iters_aitken, matvecs_aitken, ...
+    err1_aitken);
+
+% Compare final PageRank vectors
+
+disp('--- Power Method versus Aitken ---');
+
+disp(table((1:n)', x_power, xhat, xeig, ...
+    abs(x_power-xeig), abs(xhat-xeig), ...
+    'VariableNames', ...
+    {'page','power','aitken','eig', ...
+     'power_error','aitken_error'}));
+
+%% ---- 7. Aitken residual plot -----------------------------------------------
+
+ks_aitken = (1:iters_aitken)';
+
+fig_aitken = figure;
+
+semilogy(ks_aitken, residual_aitken, 'o-', ...
+    'LineWidth', 1.2);
+
+hold on;
+
+semilogy([1 iters_aitken], ...
+    [tol_aitken tol_aitken], 'r-.');
+
+hold off;
+
+xlabel('Power Method iteration');
+ylabel('Fixed-point residual');
+
+title('Aitken-Accelerated PageRank Convergence');
+
+legend('Aitken fixed-point residual', ...
+    'Tolerance', 'Location', 'northeast');
+
+grid on;
+
+if ~exist('results','dir')
+    mkdir('results');
+end
+
+print(fig_aitken, 'results/four_node_aitken_residuals', '-dpdf');
+
 
 
 %% ---- figure: residual history ----------------------------------------------------------

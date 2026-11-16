@@ -1,4 +1,4 @@
-function [x, residual, iters, converged, err, drift] = pagerank_powermethod(A,d,v,c)
+function [x, residual, iters, converged, err, drift] = pagerank_powermethod(A,d,v,c,tol,maxmv,xref)
 %
 %
 %   [x, residual, iters, converged, err, drift] = pagerank_powermethod(A,d,v,c)
@@ -25,16 +25,9 @@ function [x, residual, iters, converged, err, drift] = pagerank_powermethod(A,d,
 %       x_k = c*A*x + (c/n)*(d'*x)*e + (1-c)*v*sum(x),   e = ones(n,1).
 %
 
-% parameters
-
-tol = 1e-12;       % convergence tolerance
-maxmv = 1e5;       % maximum number of iterations
-
-% reference vector
-
-if nargin < 5
-    xref = [];
-end
+if nargin < 5 || isempty(tol),   tol = 1e-12;  end    % convergence tolerance
+if nargin < 6 || isempty(maxmv), maxmv = 1e5;  end    % maximum number of iterations
+if nargin < 7,                   xref = [];    end    % reference vector
 
 %% Check the dimensions of A
 
