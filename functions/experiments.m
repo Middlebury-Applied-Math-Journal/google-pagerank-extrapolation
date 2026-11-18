@@ -56,8 +56,8 @@ maxmv   = 1e5;                                 % maximum number of power iterati
 nrep    = 7;                                   % timing repetitions; the median is reported
 % starting vector is x0 = v inside pagerank_aitken, so it is the same for every run
  
-pagerank_aitken(A, d, v, 0.85, 0, 1e-4, maxmv);   % warm-up call so the first timed run is not penalized
-pagerank_powermethod(A, d, v, 0.85,1e-4,maxmv); % warm-up for the standalone power method
+pagerank_aitken(A, d, v, 0.85, 0, tol, maxmv);   % warm-up call so the first timed run is not penalized
+pagerank_powermethod(A, d, v, 0.85,tol,maxmv); % warm-up for the standalone power method
  
 labels = arrayfun(@(f) sprintf('f = %d', f), freqs, 'UniformOutput', false);   % legend labels
 labels(freqs < 0)  = {'pagerank\_powermethod'};                               % f = -1
@@ -66,10 +66,11 @@ labels(freqs == 0) = {'power (f = 0)'};                                       % 
 %% ---------------- Run all experiments ----------------
 results = zeros(numel(cs)*numel(freqs), 10);   % preallocate: one row per (c, f) pair
 hist    = cell(numel(cs), numel(freqs));       % residual histories for plotting
-row = 0;                                       % row counter
+row = 0; % row counter
+
 for ic = 1:numel(cs)                           % loop over damping parameters
     c = cs(ic);
-    xref = pagerank_aitken(A, d, v, c, 0, 1e-13, maxmv);   % high-accuracy reference (plain power, tight tol)
+    [xref,residual_ref,~,converged_ref] = pagerank_aitken(A, d, v, c, 0, 1e-13, maxmv);   % high-accuracy reference (plain power, tight tol)
     for jf = 1:numel(freqs)                    % loop over Aitken frequencies
         f = freqs(jf);
         if f < 0                               % standalone pagerank_powermethod (step-difference residual)
@@ -81,6 +82,7 @@ for ic = 1:numel(cs)                           % loop over damping parameters
             runit = @() pagerank_aitken(A, d, v, c, f, tol, maxmv);
             [x, r, it, conv, mv, inf_] = runit();           % run once for the statistics
         end
+
         t = zeros(nrep,1);                     % storage for timing repetitions
         for k = 1:nrep                         % repeat the timing experiment
             tic;                               % start the timer
@@ -105,11 +107,21 @@ writetable(T, 'results/pagerank_results.csv'); % save it for the report
 % For every c: the power method against the BEST Aitken frequency (fewest matvecs among converged runs).
 nc  = numel(cs);
 cmp = zeros(nc, 11);                           % one row per c
-bestf = zeros(nc,1);                           % best Aitken frequency for each c
+bestf = zeros(nc,1);                          % best Aitken frequency for each c
+
 for ic = 1:nc
     c = cs(ic);
     P = T(T.c == c & T.f == -1, :);            % pagerank_powermethod row
     Q = T(T.c == c & T.f > 0 & T.converged == 1, :);   % converged Aitken rows
+    if isempty(P)
+        warning('Standalone power-method row missing for c=%.2f.',c);
+        continue;
+    end
+    if isempty(Q)
+        warning('No converged Aitken frequency for c=%.2f.',c);
+        continue;
+    end
+
     [~, ib] = min(Q.matvecs);                  % Aitken run with the fewest matvecs
     B = Q(ib, :);
     bestf(ic) = B.f;

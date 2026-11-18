@@ -7,6 +7,7 @@
 clear; clc;
 c   = 0.85; % damping parameter 
 tol = 1e-12; % tolerance 
+maxmv = 1e5; %
 n   = 4; % number of webpages 
 e   = ones(n, 1); % all ones vector 
 
@@ -23,6 +24,7 @@ G = c * A_hand + (1 - c) * v_hand * e';        % no dangling pages, so A-tilde =
 disp('--- hand-constructed link matrix A ---');
 disp(A_hand);
 fprintf('Column sums of A: %s\n', mat2str(sum(A_hand, 1), 6));
+
 disp('--- Google matrix G for c = 0.85 ---');
 disp(G);
 fprintf('Column sums of G: %s\n', mat2str(sum(G, 1), 16));
@@ -71,6 +73,7 @@ disp('--- |A_code - A_hand| entry by entry ---');
 disp(diffA);
 fprintf('max entrywise difference = %.2e\n', max(diffA(:)));
 fprintf('d'' = %s,  v'' = %s\n', mat2str(d', 4), mat2str(v', 4));
+
 if max(diffA(:)) < 1e-15 && all(d == 0) && norm(v - v_hand, inf) < 1e-15
     disp('PASS: Link_matrix matches the hand-constructed matrix.');
 else
@@ -79,6 +82,11 @@ end
 
 %% ---- 4. power-method validation ----------------------------------------------------
 [x, residual, iters, converged, ~, drift] = pagerank_powermethod(A, d, v, c);
+
+% independently evaluate fixed point residual 
+G_fp = @(z) c*A*z + c*(d'*z)*v + (1-c)*v*sum(z);
+final_fp_power = norm(G_fp(x)-x,1);
+
 
 err1   = norm(x - xeig, 1);
 errinf = norm(x - xeig, inf);
@@ -90,6 +98,7 @@ fprintf('converged: %d\n', converged);
 fprintf('iterations: %d\n', iters);
 fprintf('matrix-vector products with A: %d (one per iteration)\n', iters);
 fprintf('final residual: %.3e\n', residual(end));
+fprintf('Independent final fixed-point residual: %.3e\n',final_fp_power);
 fprintf('error vs eig, 1-norm: %.3e,  inf-norm: %.3e\n', err1, errinf);
 fprintf('guaranteed bound c*r/(1-c): %.3e  (error <= bound: %d)\n', bound, err1 <= bound);
 %fprintf('loss of normalization |sum(x)-1|: %.2e\n', drift(end));
@@ -123,23 +132,16 @@ fprintf('guaranteed iterations ceil(log(2/tol)/log(1/c)): %d\n', ceil(log(2 / to
 %% ---- 5. Aitken-accelerated Power Method validation ------------------------
 
 f = 5;
-tol_aitken = 1e-12;
-maxmv_aitken = 1e5;
 
 [xhat, residual_aitken, iters_aitken, ...
     converged_aitken, matvecs_aitken,info_aitken] = ...
-    pagerank_aitken(A, d, v, c, f, tol_aitken, maxmv_aitken);
+    pagerank_aitken(A, d, v, c, f, tol, maxmv);
 
 % Compare Aitken result against the eigenvector reference
-
+final_residual_aitken = norm(G_fp(xhat)-xhat,1);
 err1_aitken = norm(xhat - xeig, 1);
 errinf_aitken = norm(xhat - xeig, inf);
 
-% Calculate the final fixed-point residual independently
-
-G_aitken = @(z) c*A*z + c*(d'*z)*v + (1-c)*v*sum(z);
-
-final_residual_aitken = norm(G_aitken(xhat)-xhat,1);
 
 % Check probability-vector properties
 
@@ -188,4 +190,19 @@ for k = [1 2 3 4 5 10 15 20 25 30 35 iters_aitken]
 
     end
 end
+
+%% 6. Residual-history plot (same fixed-point residual definition)
+% Histories must both be ||G(x_k)-x_k||_1 for a fair plot.
+figure;
+semilogy(1:numel(residual),residual,'b-o','LineWidth',1.5,'MarkerSize',4);
+hold on;
+semilogy(1:numel(residual_aitken),residual_aitken,'r-s','LineWidth',1.5,'MarkerSize',4);
+yline(tol,'k--','Tolerance','HandleVisibility','on');
+grid on;
+xlabel('Iteration');
+ylabel('Fixed-point residual  ||G(x_k)-x_k||_1');
+title(sprintf('Four-node PageRank: Power vs Aitken (c = %.2f, f = %d)',c,f));
+legend('Power method','Aitken method','Tolerance','Location','best');
+hold off;
+
 
