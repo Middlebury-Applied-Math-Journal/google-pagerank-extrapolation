@@ -127,7 +127,7 @@ tol_aitken = 1e-12;
 maxmv_aitken = 1e5;
 
 [xhat, residual_aitken, iters_aitken, ...
-    converged_aitken, matvecs_aitken] = ...
+    converged_aitken, matvecs_aitken,info_aitken] = ...
     pagerank_aitken(A, d, v, c, f, tol_aitken, maxmv_aitken);
 
 % Compare Aitken result against the eigenvector reference
@@ -189,80 +189,3 @@ for k = [1 2 3 4 5 10 15 20 25 30 35 iters_aitken]
     end
 end
 
-%% ---- 6. Compare Power Method and Aitken results ----------------------------
-
-fprintf('\n--- Method comparison ---\n');
-
-fprintf('%-20s %12s %15s %15s\n', ...
-    'Method', 'Iterations', 'A products', 'Error (1-norm)');
-
-fprintf('%-20s %12d %15d %15.3e\n', ...
-    'Power Method', iters_power, iters_power, ...
-    norm(x_power-xeig,1));
-
-fprintf('%-20s %12d %15d %15.3e\n', ...
-    'Aitken Method', iters_aitken, matvecs_aitken, ...
-    err1_aitken);
-
-% Compare final PageRank vectors
-
-disp('--- Power Method versus Aitken ---');
-
-disp(table((1:n)', x_power, xhat, xeig, ...
-    abs(x_power-xeig), abs(xhat-xeig), ...
-    'VariableNames', ...
-    {'page','power','aitken','eig', ...
-     'power_error','aitken_error'}));
-
-%% ---- 7. Aitken residual plot -----------------------------------------------
-
-ks_aitken = (1:iters_aitken)';
-
-fig_aitken = figure;
-
-semilogy(ks_aitken, residual_aitken, 'o-', ...
-    'LineWidth', 1.2);
-
-hold on;
-
-semilogy([1 iters_aitken], ...
-    [tol_aitken tol_aitken], 'r-.');
-
-hold off;
-
-xlabel('Power Method iteration');
-ylabel('Fixed-point residual');
-
-title('Aitken-Accelerated PageRank Convergence');
-
-legend('Aitken fixed-point residual', ...
-    'Tolerance', 'Location', 'northeast');
-
-grid on;
-
-if ~exist('results','dir')
-    mkdir('results');
-end
-
-print(fig_aitken, 'results/four_node_aitken_residuals', '-dpdf');
-
-
-
-%% ---- figure: residual history ----------------------------------------------------------
-ks  = (1:iters)';
-Cenv = max(residual ./ rho .^ ks);               % smallest C with r_k <= C*rho^k
-fig = figure;
-semilogy(ks, residual, 'o-', 'LineWidth', 1.2);
-hold on;
-semilogy(ks, Cenv * rho .^ ks, 'k--');
-semilogy(ks, residual(1) * c .^ (ks - 1), ':', 'Color', [0.5 0.5 0.5], 'LineWidth', 1.2);
-semilogy([1 iters], [tol tol], 'r-.');
-hold off;
-xlabel('iteration k (= matrix-vector products)');
-ylabel('residual');
-legend('residual r_k', sprintf('envelope C|\\lambda_2|^k, |\\lambda_2| = %.4f', rho), ...
-    'c^{k-1} r_1 (guaranteed rate)', 'tol', 'Location', 'northeast');
-grid on;
-
-if ~exist('figures', 'dir'), mkdir('figures'); end
-print(fig, 'results/four_node_residuals', '-dpdf');
