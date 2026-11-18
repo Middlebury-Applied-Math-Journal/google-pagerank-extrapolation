@@ -1,4 +1,4 @@
-%% pagerank_experiments.m
+
 % Section 5: larger-graph experiments.  Compares the plain power method
 % (f = 0) with Aitken extrapolation at several frequencies, for several
 % damping parameters c.  (The four-node validation lives in validate_four_node.m.)

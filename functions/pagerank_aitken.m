@@ -19,9 +19,12 @@ function [xhat, residual, iters, converged,matvecs,info] = pagerank_aitken(A, d,
 %       residual   ||F(x_k)-x_k||_1 at each iteration
 %       iters      number of power iterations
 %       converged  true if tolerance was reached
+%       matvecs 
+%       info 
+%
 %
 % PageRank iteration:
-%       G = c*A*x + (c/n)*(d'*x)*e + (1-c)*v*sum(x)
+%       G = c*A*x + c*(d'*x)*e + (1-c)*v*sum(x)
 %
 % Aitken extrapolation is applied every f iterations.
 % f = 0 disables extrapolation.
@@ -31,7 +34,7 @@ function [xhat, residual, iters, converged,matvecs,info] = pagerank_aitken(A, d,
 %% Defining parameters
  
 if nargin < 5 || isempty(f),       f = 10;      end
-if nargin < 6 || isempty(tol),     tol = 1e-8;  end
+if nargin < 6 || isempty(tol),     tol = 1e-12;  end
 if nargin < 7 || isempty(maxmv),   maxmv = 1e5; end
 if nargin < 8 || isempty(eps_den), eps_den = 1e-14; end
 
@@ -87,9 +90,17 @@ while iters < maxmv
         break;
     end
 
+    if iters >= maxmv
+        x = Gx;
+        break;
+
+    end 
+
     % ---- Aitken attempt on (x2, x1, x) ----
     if f > 0 && mod(iters, f) == 0 && ~isempty(x2)
+
         [xtry, ok] = aitken_step(x2, x1, x, eps_den);
+
         if ok
             info.attempted = info.attempted + 1;
             Gt = G(xtry);

@@ -25,7 +25,7 @@ function [A,d,v] = Link_matrix(L,v)
 % 
 %
 
-tol = 1e-12;
+checktol = 1e-12;
 n = size(L, 1); % number of pages in the graph 
 
 % Checking the Graph 
@@ -56,7 +56,7 @@ if any(~isfinite(v)) || any (v < 0)
 end 
 
 %Total Probability = 1 
-if abs(sum(v)- 1) > tol
+if abs(sum(v)- 1) > checktol
     error('v must be a nonngeative n-vector with sum 1');    
 end
 
@@ -67,8 +67,8 @@ L    = spones(sparse(L));    % every link counts once
 outdeg = full(sum(L, 1))';           % n-by-1 number of outlinks
 d      = double(outdeg == 0);          % dangling indicator
 
-inv = zeros(n, 1);
-inv(outdeg > 0) = 1 ./ outdeg(outdeg > 0);
-A = L * spdiags(inv, 0, n, n);       % scale column j by 1/outdeg(j)
+invdeg = zeros(n, 1);
+invdeg(outdeg > 0) = 1 ./ outdeg(outdeg > 0);
+A = L * spdiags(invdeg, 0, n, n);       % scale column j by 1/outdeg(j)
 
 end

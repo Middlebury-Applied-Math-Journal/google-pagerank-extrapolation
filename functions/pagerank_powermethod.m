@@ -11,6 +11,9 @@ function [x, residual, iters, converged, err, drift] = pagerank_powermethod(A,d,
 %       d   dangling-page indicator from Link_matrix
 %       v   teleportation vector (n-by-1, v >= 0, sum(v) = 1); also the start
 %       c   damping parameter, 0 < c < 1
+%       tol     convergence tolerance on ||x_k - x_{k-1}||_1 (default 1e-12)
+%       maxmv   maximum number of iterations/matvecs (default 1e5)
+%       xref    optional reference vector for the error history (default [])
 %
 %   Outputs
 %       x          PageRank vector (n-by-1, sum(x) = 1)
@@ -22,7 +25,7 @@ function [x, residual, iters, converged, err, drift] = pagerank_powermethod(A,d,
 %       drift      |sum(x_k) - 1| at each iteration
 %
 %   Each iteration computes
-%       x_k = c*A*x + (c/n)*(d'*x)*e + (1-c)*v*sum(x),   e = ones(n,1).
+%       x_k = c*A*x + c*(d'*x)*v + (1-c)*v*(e' * x),   e = ones(n,1).
 %
 
 if nargin < 5 || isempty(tol),   tol = 1e-12;  end    % convergence tolerance
