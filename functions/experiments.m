@@ -47,6 +47,48 @@ Atilde = @(x) A*x + v*(d'*x);                  % corrected link matrix applied t
 lam    = eigs(Atilde, n, 6, 'lm');             % six largest-modulus eigenvalues
 lam    = sort(abs(lam), 'descend');            % moduli, largest first (lam(1) = 1)
 fprintf('|lambda_2(A-tilde)| = %.4f, |lambda_3| = %.4f\n\n', lam(2), lam(3));
+
+
+%% ASYMPTOTIC CONVERGENCE FACTOR
+
+
+% Estimate the eigenvalues with largest magnitude.
+% We need the two largest eigenvalue magnitudes.
+opts.tol = 1e-10;
+opts.maxit = 2000;
+
+lambda_Atilde = eigs(Atilde, n, 6, 'largestabs', opts);
+
+% Sort eigenvalues by magnitude, largest first.
+[~,idx] = sort(abs(lambda_Atilde), 'descend');
+lambda_Atilde = lambda_Atilde(idx);
+
+% The second-largest eigenvalue magnitude
+lambda2_Atilde = abs(lambda_Atilde(2));
+
+% Calculate convergence factor for each damping parameter.
+rho_values = zeros(length(cs),1);
+
+fprintf('\nASYMPTOTIC CONVERGENCE FACTORS\n');
+fprintf('---------------------------------------\n');
+fprintf('   c       |lambda_2(G)|\n');
+fprintf('---------------------------------------\n');
+
+for j = 1:length(cs)
+
+    c = cs(j);
+
+    % Theoretical asymptotic convergence factor
+    rho_values(j) = c * lambda2_Atilde;
+
+    fprintf('  %.2f       %.8f\n', c, rho_values(j));
+
+end
+
+fprintf('---------------------------------------\n');
+
+
+
  
 %% ---------------- Experiment settings (identical for every run) ----------------
 cs      = [0.50 0.85 0.95 0.99];               % damping parameters under study
