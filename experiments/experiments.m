@@ -38,7 +38,7 @@ for j = 1:n                                    % loop over source pages
     cols{j} = j * ones(numel(t),1);            % store the source index for each link
 end
 L = sparse(vertcat(rows{:}), vertcat(cols{:}), 1, n, n);   % adjacency matrix: L(i,j) = 1 if j links to i
-[A, d, v] = Link_matrix(L);                    % link matrix, dangling indicator, uniform teleportation
+[A, d, v] = myLinkmatrix(L);                    % link matrix, dangling indicator, uniform teleportation
 fprintf('Graph: n = %d, nnz = %d, dangling pages = %d\n', n, nnz(A), sum(d));   % basic graph statistics
  
 % Leading eigenvalue moduli of A-tilde = A + v d' (matrix-free); |lambda_2| sets the rate rho = c|lambda_2|
@@ -55,8 +55,8 @@ maxmv   = 1e5;                                 % maximum number of power iterati
 nrep    = 7;                                   % timing repetitions; the median is reported
 % starting vector is x0 = v inside pagerank_aitken, so it is the same for every run
  
-pagerank_aitken(A, d, v, 0.85, 0, tol, maxmv);   % warm-up call so the first timed run is not penalized
-pagerank_powermethod(A, d, v, 0.85,tol,maxmv); % warm-up for the standalone power method
+mypagerank_aitken(A, d, v, 0.85, 0, tol, maxmv);   % warm-up call so the first timed run is not penalized
+mypagerank_powermethod(A, d, v, 0.85,tol,maxmv); % warm-up for the standalone power method
  
 labels = arrayfun(@(f) sprintf('f = %d', f), freqs, 'UniformOutput', false);   % legend labels
 labels(freqs < 0)  = {'pagerank\_powermethod'};                               % f = -1
@@ -73,12 +73,12 @@ for ic = 1:numel(cs)                           % loop over damping parameters
     for jf = 1:numel(freqs)                    % loop over Aitken frequencies
         f = freqs(jf);
         if f < 0                               % standalone pagerank_powermethod (step-difference residual)
-            runit = @() pagerank_powermethod(A, d, v, c,tol,maxmv);
+            runit = @() mypagerank_powermethod(A, d, v, c,tol,maxmv);
             [x, r, it, conv] = runit();        % run once for the statistics
             mv   = it;                         % one matvec per iteration in this routine
             inf_ = struct('attempted', 0, 'accepted', 0);   % no extrapolation
         else                                   % pagerank_aitken (f = 0 is the plain method)
-            runit = @() pagerank_aitken(A, d, v, c, f, tol, maxmv);
+            runit = @() mypagerank_aitken(A, d, v, c, f, tol, maxmv);
             [x, r, it, conv, mv, inf_] = runit();           % run once for the statistics
         end
 
@@ -318,14 +318,7 @@ for ic = 1:numel(cs)
     fname = sprintf('results/residuals_c_%.2f', cs(ic));
     exportgraphics(fig, [fname '.pdf'], 'ContentType', 'vector');
 end
-Each c now gets its own figure window and its own PDF (residuals_c_0.85.pdf, and so on), so you can include them individually in LaTeX or arrange them with subfigure/subcaption.
-I used exportgraphics instead of print(..., '-dpdf'). It crops to the plot instead of leaving a full page of whitespace, which is usually what you want for a paper. It needs R2020a or later. On older versions, swap in print(fig, fname, '-dpdf') and add set(fig, 'PaperPositionMode', 'auto') before it.
-I removed the first cols_f = lines(numel(freqs)) line, since it was immediately overwritten. I also moved the color setup out of the loop, since it doesn't change between plots.
-cols_f(freqs > 0, :) = purples; only works if there are exactly four positive frequencies (5, 10, 20, 50). If you add or remove one, MATLAB will throw a dimension mismatch error.
 
-change the code so it prints two at a time
-
-matlab
 %% ---------------- Figure 1: residual histories----------------
 purples = [0.73 0.62 0.86;     % f = 5   light
            0.55 0.38 0.74;     % f = 10

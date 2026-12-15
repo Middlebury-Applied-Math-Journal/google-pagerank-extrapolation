@@ -7,7 +7,6 @@
 %               PageRank operator: power step, residual test, or candidate test).
 %    Power    = matvecs of the plain power method (f = 0).
 %    Best     = fewest matvecs among the converged runs with f > 0.
-%    Saved    = 100*(1 - Best/Power);
 %
 % 
 %% ---- 1. load the experiment results -------------------------------------
