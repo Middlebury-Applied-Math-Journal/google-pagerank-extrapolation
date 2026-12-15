@@ -122,9 +122,21 @@ end
 % asymptotic factor: fit log(residual) over the second half of the run
 kk = (ceil(iters/2):iters)';
 pfit = polyfit(kk, log(residual(kk)), 1);
-fprintf('\nobserved factor (fit over last half): %.4f,  predicted |lambda_2(M)|: %.4f\n', exp(pfit(1)), rho);
+fprintf('\nobserved factor (fit over last half): %.4f,  predicted |lambda_2(G)|: %.4f\n', exp(pfit(1)), rho);
 fprintf('predicted iterations log(tol)/log(rho): %.1f,  observed: %d\n', log(tol) / log(rho), iters);
 fprintf('guaranteed iterations ceil(log(2/tol)/log(1/c)): %d\n', ceil(log(2 / tol) / log(1 / c)));
+
+
+% graphing the residual history 
+fig_pm = figure; 
+kp = (1:iters);
+
+semilogy(kp,residual,'o--');
+hold on;
+yline(tol,'k--')
+
+
+
 
 
 
@@ -191,12 +203,20 @@ for k = [1 2 3 4 5 10 15 20 25 30 35 iters_aitken]
     end
 end
 
+% Graphing residual independently 
+
+fig_aitken = figure;
+k_aitken = (1:iters_aitken);
+semilogy(k_aitken,residual_aitken,'s--')
+hold on;
+xline(f:f:iters_aitken,':'); yline(tol,'k--')
+
 %% 6. Residual-history plot (same fixed-point residual definition)
 % Histories must both be ||G(x_k)-x_k||_1 for a fair plot.
-figure;
+figpm_aitken = figure;
 semilogy(1:numel(residual),residual,'b-o','LineWidth',1.5,'MarkerSize',4);
 hold on;
-semilogy(1:numel(residual_aitken),residual_aitken,'r-s','LineWidth',1.5,'MarkerSize',4);
+semilogy(1:numel(residual_aitken),residual_aitken,'r-s','LineWidth',0.5,'MarkerSize',2);
 yline(tol,'k--','Tolerance','HandleVisibility','on');
 grid on;
 xlabel('Iteration');
@@ -204,5 +224,7 @@ ylabel('Fixed-point residual  ||G(x_k)-x_k||_1');
 title(sprintf('Four-node PageRank: Power vs Aitken (c = %.2f, f = %d)',c,f));
 legend('Power method','Aitken method','Tolerance','Location','best');
 hold off;
+
+exportgraphics(figpm_aitken,'results/FOUR NODE: PowerMethod vs Aitken Extrapolation.PNG')
 
 
