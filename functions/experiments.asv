@@ -1,9 +1,8 @@
 
 % Section 5: larger-graph experiments.  Compares the plain power method
 % (f = 0) with Aitken extrapolation at several frequencies, for several
-% damping parameters c.  (The four-node validation lives in validate_four_node.m.)
+% damping parameters c.  
 %
-% Requires: Link_matrix.m, pagerank_aitken.m
 clear; clc; rng(1);                            % clean workspace; fixed seed so the graph is reproducible
  
 if ~exist('results','dir'), mkdir('results'); end   % output folder for the table and figures
@@ -96,6 +95,94 @@ for ic = 1:numel(cs)                           % loop over damping parameters
     end
 end
 
+%% ASYMPTOTIC CONVERGENCE FACTOR
+
+
+% Estimate the eigenvalues with largest magnitude.
+% We need the two largest eigenvalue magnitudes.
+opts.tol = 1e-10;
+opts.maxit = 2000;
+
+lambda_Atilde = eigs(Atilde, n, 6, 'largestabs', opts);
+
+% Sort eigenvalues by magnitude, largest first.
+[~,idx] = sort(abs(lambda_Atilde), 'descend');
+lambda_Atilde = lambda_Atilde(idx);
+
+% The second-largest eigenvalue magnitude
+lambda2_Atilde = abs(lambda_Atilde(2));
+
+% Calculate convergence factor for each damping parameter.
+rho_values = zeros(length(cs),1);
+
+fprintf('\nASYMPTOTIC CONVERGENCE FACTORS\n');
+fprintf('---------------------------------------\n');
+fprintf('   c       |lambda_2(G)|\n');
+fprintf('---------------------------------------\n');
+
+for j = 1:length(cs)
+
+    c = cs(j);
+
+    % Theoretical asymptotic convergence factor
+    rho_values(j) = c * lambda2_Atilde;
+
+    fprintf('  %.2f       %.8f\n', c, rho_values(j));
+
+end
+
+fprintf('---------------------------------------\n');
+
+ConvergenceTable = table(cs(:), rho_values, ...
+    'VariableNames', {'Damping_Parameter_c', 'Convergence_Factor '});
+
+writetable(ConvergenceTable, 'Asymptotic_Convergence_Factors.csv');
+
+%% ---- convergence-factor table as a printable PDF -------------------------
+darkPurple = [0.33 0.17 0.41];
+gridColor  = [0.80 0.80 0.80];
+
+nc   = numel(cs);
+colw = [1.2 2.2];                              % relative column widths
+x0   = [0 cumsum(colw)];
+W    = sum(colw);
+H    = nc + 1;                                 % header row + one row per c
+
+figC = figure('Color', 'w', 'Position', [100 100 420 55*H + 70]);
+axC  = axes(figC, 'Position', [0.04 0.16 0.92 0.80]);
+hold(axC, 'on');
+set(axC, 'XLim', [0 W], 'YLim', [0 H], 'YDir', 'reverse');
+axis(axC, 'off');
+
+headers = {'c', 'Convergence factor \rho = c|\lambda_2(Ã)|'};
+headers{2} = 'Convergence factor';             % short header; define rho in the caption
+for j = 1:2                                    % header row
+    rectangle(axC, 'Position', [x0(j) 0 colw(j) 1], ...
+        'FaceColor', darkPurple, 'EdgeColor', gridColor);
+    text(axC, x0(j) + 0.12, 0.5, headers{j}, 'Color', 'w', 'FontWeight', 'bold', ...
+        'FontSize', 12, 'VerticalAlignment', 'middle');
+end
+
+for i = 1:nc                                   % one row per damping parameter
+    entries = {sprintf('%.2f', cs(i)), sprintf('%.4f', rho_values(i))};
+    for j = 1:2
+        rectangle(axC, 'Position', [x0(j) i colw(j) 1], ...
+            'FaceColor', 'w', 'EdgeColor', gridColor);
+        text(axC, x0(j) + 0.12, i + 0.5, entries{j}, 'FontSize', 12, ...
+            'VerticalAlignment', 'middle');
+    end
+end
+
+note = sprintf('|\\lambda_2(Ã)| = %.4f', lambda2_Atilde);
+note = sprintf('Computed as c times |lambda_2| of the corrected link matrix, with |lambda_2| = %.4f.', ...
+    lambda2_Atilde);
+text(axC, 0, H + 0.45, note, 'FontSize', 9, 'Color', [0.35 0.35 0.40], ...
+    'VerticalAlignment', 'top', 'Clipping', 'off');
+
+exportgraphics(figC, 'Asymptotic_Convergence_Factors.pdf', 'ContentType', 'vector');
+
+
+
  %% ---------------- Results table (all runs) ----------------
 T = array2table(results, 'VariableNames', ...  % label the columns
     {'c','f','iters','matvecs','final_res','err_vs_ref','median_time_s', ...
@@ -113,6 +200,15 @@ for ic = 1:nc
     c = cs(ic);
     P = T(T.c == c & T.f == -1, :);            % pagerank_powermethod row
     Q = T(T.c == c & T.f > 0 & T.converged == 1, :);   % converged Aitken rows
+    if isempty(P)
+        warning('Standalone power-method row missing for c=%.2f.',c);
+        continue;
+    end
+    if isempty(Q)
+        warning('No converged Aitken frequency for c=%.2f.',c);
+        continue;
+    end
+
     [~, ib] = min(Q.matvecs);                  % Aitken run with the fewest matvecs
     B = Q(ib, :);
     bestf(ic) = B.f;
@@ -137,30 +233,90 @@ for c = cs
         fprintf('c = %.2f, f = %2d : %.3f\n', c, f, mv/base);   % < 1 means fewer matvecs than the power method
     end
 end
+%% ---------------- The comparison table as a printable PDF ----------------
+function drawHeaderCell(ax, x, y, w, h, s, faceColor, edgeColor)
+rectangle(ax, 'Position', [x y w h], 'FaceColor', faceColor, 'EdgeColor', edgeColor);
+text(ax, x + w/2, y + h/2, s, 'Color', 'w', 'FontWeight', 'bold', ...
+    'FontSize', 11, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle');
+end
+darkPurple = [0.33 0.17 0.41];
+gridColor  = [0.80 0.80 0.80];
+colw = [0.9 1.1 1.2 0.8 1.1 1.2 1.1];          % relative column widths
+x0   = [0 cumsum(colw)];
+W    = sum(colw);
+H    = nc + 2;                                 % two header rows + one row per c
+
+figP = figure('Color', 'w', 'Position', [100 100 780 52*H + 80]);
+axP  = axes(figP, 'Position', [0.03 0.15 0.94 0.82]);
+hold(axP, 'on');
+set(axP, 'XLim', [0 W], 'YLim', [0 H], 'YDir', 'reverse');
+axis(axP, 'off');
+
+
+hdr = @(x, y, w, h, s) drawHeaderCell(axP, x, y, w, h, s, darkPurple, gridColor);
+
+hdr(x0(1), 0, colw(1), 2, 'c');                                 % spans both header rows
+hdr(x0(2), 0, colw(2) + colw(3), 1, 'Power method');            % group label
+hdr(x0(4), 0, colw(4) + colw(5) + colw(6), 1, 'Best Aitken');   % group label
+hdr(x0(7), 0, colw(7), 2, 'Saved');                             % spans both header rows
+sub = {'Iterations', 'Products', 'f', 'Iterations', 'Products'};
+for j = 1:5
+    hdr(x0(j + 1), 1, colw(j + 1), 1, sub{j});
+end
+
+for i = 1:nc                                    % one row per damping parameter
+    entries = {sprintf('%.2f',  Tcmp.c(i)), ...
+               sprintf('%d',    Tcmp.pm_iters(i)), ...
+               sprintf('%d',    Tcmp.pm_matvecs(i)), ...
+               sprintf('%d',    Tcmp.best_f(i)), ...
+               sprintf('%d',    Tcmp.ait_iters(i)), ...
+               sprintf('%d',    Tcmp.ait_matvecs(i)), ...
+               sprintf('%.1f%%', Tcmp.matvec_saving_pct(i))};
+    for j = 1:7
+        rectangle(axP, 'Position', [x0(j) i + 1 colw(j) 1], ...
+            'FaceColor', 'w', 'EdgeColor', gridColor);
+        text(axP, x0(j) + colw(j)/2, i + 1.5, entries{j}, 'FontSize', 12, ...
+            'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle');
+    end
+end
+note = 'Products = iterations + extrapolation attempts.  Saved = 100(1 - Aitken products / Power products).';
+text(axP, 0, H + 0.45, note, 'FontSize', 9, 'Color', [0.35 0.35 0.40], ...
+    'VerticalAlignment', 'top', 'Clipping', 'off');
+
+exportgraphics(figP, 'results/comparison_pm_vs_aitken.pdf', 'ContentType', 'vector');
 
  
 %% ---------------- Figure 1: residual histories, one panel per c ----------------
-fig1 = figure('Position', [100 100 900 700]);  % large window for a 2-by-2 grid
-cols_f = lines(numel(freqs));                  % one color per curve
+%% ---------------- Figure 1: residual histories, one figure per c ----------------
+purples = [0.73 0.62 0.86;     % f = 5   light
+           0.55 0.38 0.74;     % f = 10
+           0.40 0.20 0.58;     % f = 20
+           0.22 0.08 0.36];    % f = 50  dark
+cols_f = zeros(numel(freqs), 3);
+cols_f(freqs > 0, :) = purples;
+
 for ic = 1:numel(cs)
-    subplot(2,2,ic); hold on;                  % one panel per damping parameter
+    fig = figure('Position', [100 100 600 450]);   % one window per damping parameter
+    hold on;
     for jf = 1:numel(freqs)
-        r = hist{ic, jf};                      % residual history for this (c, f)
-        if freqs(jf) < 0                       % pagerank_powermethod: thick black solid
+        r = hist{ic, jf};                          % residual history for this (c, f)
+        if freqs(jf) < 0                           % pagerank_powermethod: thick black solid
             sty = {'k-', 'LineWidth', 2.2};
-        elseif freqs(jf) == 0                  % plain power method via pagerank_aitken: magenta dashed
+        elseif freqs(jf) == 0                      % plain power method via pagerank_aitken: magenta dashed
             sty = {'m--', 'LineWidth', 1.4};
-        else                                   % Aitken: colored solid
+        else                                       % Aitken: colored solid
             sty = {'-', 'Color', cols_f(jf,:), 'LineWidth', 1.2};
         end
         plot(1:numel(r), r, sty{:}, 'DisplayName', labels{jf});
     end
-    set(gca, 'YScale', 'log'); grid on;        % log scale, grid
-    yline(tol, 'r-.', 'HandleVisibility', 'off');   % tolerance line
+    set(gca, 'YScale', 'log'); grid on;            % log scale, grid
+    yline(tol, 'r-.', 'HandleVisibility', 'off');  % tolerance line
     xlabel('iteration'); ylabel('||G(x_k)-x_k||_1');
     title(sprintf('c = %.2f', cs(ic)));
-    legend('Location', 'northeast', 'FontSize', 7);   % legend in every panel
-end
-print(fig1, 'results/residuals_by_c', '-dpdf'); % save the figure
+    legend('Location', 'northeast', 'FontSize', 8);
 
+    % save each figure to its own file, e.g. results/residuals_c_0.85.pdf
+    fname = sprintf('results/residuals_c_%.2f', cs(ic));
+    exportgraphics(fig, [fname '.pdf'], 'ContentType', 'vector');
+end
 
