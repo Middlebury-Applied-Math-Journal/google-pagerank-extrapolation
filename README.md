@@ -12,7 +12,8 @@ PageRank is an algorithm developed by Google to determine the importance of webp
 - `pdf/` — location of the final PDF paper
 - `bio/` — location of bio information and image
 - `MATLAB/` — folder holding MATLAB files
-    - `functions/` — location of code recreating all results in paper
+    - `experiments/` — location of code recreating all results in paper
+    - `src/` — location of code created functions
     - `results/` — location of exported figures
     - `validation/` — location of code validating core algorithm
 
