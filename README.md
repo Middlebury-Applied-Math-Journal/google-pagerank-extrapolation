@@ -14,13 +14,11 @@ PageRank is an algorithm developed by Google to determine the importance of webp
 - `MATLAB/` — folder holding MATLAB files
     - `functions/` — location of code recreating all results in paper
     - `results/` — location of exported figures
-    - `src/` — location of function files
     - `validation/` — location of code validating core algorithm
 
 ## MATLAB Software Instructions
 
-The MATLAB files exp1_image_reconstruction under experiments and validate_solvers under validation both require the MATLAB package, Image Processing Toolbox, to run image reconstructions. 
-
+The MATLAB fil
 ## Attribution and AI Disclosure statement
 
 # AI tool usage
@@ -31,5 +29,4 @@ Article: Used Claude to identify grammatical issues in prose.
 
 # Existing Repositories and Code Resources
 
-[Randomized-Kaczmarz-Algorithm](https://github.com/LeeeeeLy/Randomized-Kaczmarz-Algorithm/tree/main): Adapted the framework of 'kaczmarz.m' to construct 'myKaczmarz' by modifying the row indexing, stopping criteria, and preprocessing.
-	
+[Google PageRank Algorithm](https://github.com/Middlebury-Applied-Math-Journal/google-pagerank-extrapolation/tree/main): 
