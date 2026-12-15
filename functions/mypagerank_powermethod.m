@@ -1,4 +1,4 @@
-function [x, residual, iters, converged, err, drift] = pagerank_powermethod(A,d,v,c,tol,maxmv,xref)
+function [x, residual, iters, converged, err, drift] = mypagerank_powermethod(A,d,v,c,tol,maxmv,xref)
 %
 %
 %   [x, residual, iters, converged, err, drift] = pagerank_powermethod(A,d,v,c)

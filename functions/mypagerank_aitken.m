@@ -1,5 +1,5 @@
 
-function [xhat, residual, iters, converged,matvecs,info] = pagerank_aitken(A, d, v, c,f,tol,maxmv,eps_den)
+function [xhat, residual, iters, converged,matvecs,info] = mypagerank_aitken(A, d, v, c,f,tol,maxmv,eps_den)
 %
 % PageRank by the power method with periodic Aitken extrapolation.
 %

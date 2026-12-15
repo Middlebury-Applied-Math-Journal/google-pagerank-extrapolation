@@ -2,12 +2,12 @@
 %
 %  Reads the results of the Section 5 experiment
 %
-%  Definitions (same as in the paper)
+%  Definitions 
 %    Products = iterations + extrapolation attempts (every application of the
 %               PageRank operator: power step, residual test, or candidate test).
 %    Power    = matvecs of the plain power method (f = 0).
 %    Best     = fewest matvecs among the converged runs with f > 0.
-%    Saved    = 100*(1 - Best/Power); positive means Aitken did less work.
+%    Saved    = 100*(1 - Best/Power);
 %
 % 
 %% ---- 1. load the experiment results -------------------------------------

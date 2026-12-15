@@ -1,5 +1,5 @@
 
-function [xhat,ok]= aitken_step(x2, x1, x0,eps_den)
+function [xhat,ok]= myaitken_step(x2, x1, x0,eps_den)
 %
 % Aitken extrapolation of three consecutive power iterates.
 %
