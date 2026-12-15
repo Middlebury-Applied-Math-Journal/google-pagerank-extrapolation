@@ -16,9 +16,7 @@ PageRank is an algorithm developed by Google to determine the importance of webp
     - `results/` — location of exported figures
     - `validation/` — location of code validating core algorithm
 
-## MATLAB Software Instructions
 
-The MATLAB fil
 ## Attribution and AI Disclosure statement
 
 # AI tool usage
