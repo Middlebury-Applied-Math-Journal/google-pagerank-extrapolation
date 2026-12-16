@@ -63,7 +63,7 @@ L = [0 0 1 1;
      1 0 0 0;
      1 1 0 1;
      1 1 0 0];
-[A, d, v] = Link_matrix(L);
+[A, d, v] = myLinkmatrix(L);
 A_code = full(A);
 diffA  = abs(A_code - A_hand);
 
@@ -147,7 +147,7 @@ f = 5;
 
 [xhat, residual_aitken, iters_aitken, ...
     converged_aitken, matvecs_aitken,info_aitken] = ...
-    pagerank_aitken(A, d, v, c, f, tol, maxmv);
+    mypagerank_aitken(A, d, v, c, f, tol, maxmv);
 
 % Compare Aitken result against the eigenvector reference
 final_residual_aitken = norm(G_fp(xhat)-xhat,1);
